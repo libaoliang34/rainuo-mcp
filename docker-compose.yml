@@ -29,7 +29,9 @@ services:
     volumes:
       # 配置文件只读挂载，改配置重启容器即可，无需重建镜像
       - ./config/rainuo_mcp.json:/etc/rainuo/rainuo_mcp.json:ro
-      - rainuo-logs:/app/logs
+      # 日志目录：服务把 logs/ 相对「配置文件所在目录」解析，
+      # 所以实际落点是 /etc/rainuo/logs，不是 /app/logs。
+      - rainuo-logs:/etc/rainuo/logs
     command:
       - --transport
       - http
