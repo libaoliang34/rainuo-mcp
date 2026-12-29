@@ -465,12 +465,46 @@ JOIN ORGANIZATIONMATERIELINFO m ON m.MATERIELGUID = d.MaterielGuid
 ## 与 Skill 的分工
 
 ```
-rainuo-mcp      —— 能做什么、能不能做   （服务端强制，模型无法绕过）
-rainuo-db-skill —— 该怎么做             （纯文档，模型可自由读取）
+┌─────────────────┐      ┌─────────────┐      ┌──────────────┐
+│ rainuo-mcp-skill│─────▶│  AI Agent   │─────▶│  rainuo-mcp  │
+│ 业务语义/口径/流程│      │ Hermes/Claude│      │ 工具+安全边界 │
+└─────────────────┘      └─────────────┘      └──────┬───────┘
+                                                      │
+                                               ┌──────▼───────┐
+                                               │ SQL Server   │
+                                               │ MYT (275GB)  │
+                                               └──────────────┘
 ```
 
-MCP 管能力边界与安全，Skill 管业务知识与查询模式。两者独立部署，
-Skill 通过 Hermes 的 `skills.external_dirs` 注入，不需要 MCP 内置。
+| | 负责什么 | 特征 |
+|---|---|---|
+| **Skill**<br/>[rainuo-mcp-skill](https://github.com/libaoliang34/rainuo-mcp-skill) | 业务词→表的语义、销售额三口径、9 个陷阱的「为什么」、七步工作流、汇报规范 | 纯文档，改一行不用重新部署 |
+| **MCP**<br/>本仓库 | 工具能力、只读校验、行数限额、语义 lint | 服务端强制，模型无法绕过 |
+
+**分工原则**：凡「必须强制」的规则，都已在 MCP 的 `inspect_sql` 里做成机器校验；
+Skill 只解释「为什么」。文档约束不如代码约束可靠。
+
+两者**独立部署**：Skill 通过 Hermes 的 `skills.external_dirs` 注入，
+不需要 MCP 内置。改 Skill 只需更新文件，改 MCP 才需重建容器。
+
+### 闭环验证
+
+Skill 仓库的 `scripts/skill_loop.py` 验证「AI 按 Skill 行动能否拿到正确答案」，
+与 MCP 仓库的 `scripts/e2e.py`（验证工具可用性）互补：
+
+| 脚本 | 位置 | 验证什么 | 检查项 |
+|---|---|---|---|
+| `e2e.py` | 本仓库 | 工具能否调用、安全边界是否生效 | 17 |
+| `skill_loop.py` | Skill 仓库 | 按 Skill 指引能否产出正确业务结论 | 18 |
+
+实测闭环结果：
+
+```
+门店 TOP1    西安店 2,758,011.31（99,238 单）  与基线一致
+实收销售额   171,503,254.32                    与基线 171,320,437.26 一致
+陷阱拦截     BROKEN_JOIN / METRIC_TRAP / NEGATIVE_AMOUNT_AS_RETURN / FULL_SCAN_RISK 全命中
+诚实边界     客户维度被正确标记为不可用（而非返回误导性 0 行）
+```
 
 ## 已知限制
 
