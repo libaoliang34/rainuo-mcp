@@ -148,9 +148,13 @@ static void RegisterCoreServices(
     services.AddSingleton<BusinessKnowledge>();
     services.AddSingleton<SqlInspector>();
     services.AddSingleton<SampleDataPolicy>();
+    services.AddSingleton<SchemaSearchService>();
 
-    // 多租户（HTTP + 鉴权） vs 单账号（stdio / 无鉴权 HTTP）
-    if (useHttp && httpOptions.Auth.IsEnabled)
+    // 凭据提供者：jwt（请求级多租户） vs static/none（服务端单一账号）
+    //
+    // 关键：static 模式下 token 只是访问闸门，数据库账号仍来自服务端环境变量，
+    // 因此必须用 StaticCredentialProvider，不能用请求级 provider。
+    if (useHttp && httpOptions.Auth.IsJwt)
     {
         services.AddSingleton<ICredentialProvider, RequestScopedCredentialProvider>();
     }

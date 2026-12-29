@@ -1,0 +1,41 @@
+feat: 新增 search_schema 语义搜索 + 修复 Docker 部署
+
+## search_schema
+
+用中文业务词直接定位表/列，解决「AI 不知道业务词对应哪张表」的问题。
+移植 db-semantic-mcp 的 search_schema，但改用静态语义词典而非 LLM：
+
+- 26 条业务概念，覆盖销售/商品/门店/人员/客户/渠道/单据/库存/采购/财务/配置
+- 零 LLM 依赖，毫秒级响应（实测 4~1100ms）
+- 每条映射带 source 标注（verified 已实测 / inferred 命名推断）与 evidence
+- 结合真实元数据校验：表不存在或 rowCount=0 时返回 warning，不给空结果
+
+## Docker 部署修复（实测验证）
+
+以下问题都是构建/运行时才暴露的，已逐项修复并验证：
+
+1. `# syntax=docker/dockerfile:1.7` 需要访问 Docker Hub，国内网络阻断
+   -> 移除该指令，只用 BuildKit 内置语法，仅依赖 mcr.microsoft.com
+2. `dotnet publish --no-restore` 失败（NETSDK1064）
+   -> COPY src/ 覆盖了 restore 产生的 obj/，去掉 --no-restore
+3. HEALTHCHECK 用 `dotnet --info` 形同虚设（服务崩溃也返回 0）
+   -> 改为 curl 请求 /health 并校验 200
+4. `/dev/tcp` 是 bash 专属特性，aspnet 镜像的 /bin/sh 是 dash
+   -> 改为安装 curl（镜像 373MB，可接受）
+5. /readyz 返回 503：jwt 模式下无请求上下文时解析凭据必然失败
+   -> 按鉴权模式分支：jwt 报告 per-request 就绪，static/none 直接验证
+6. static 模式误用 RequestScopedCredentialProvider，导致 /readyz 报 per-request
+   -> 只有 jwt 模式才用请求级 provider
+7. lockTimeoutMs=5000 对 229GB 库不足，三表聚合报 SQL_LOCK_TIMEOUT
+   -> 提到 30000；commandTimeoutSeconds 60 -> 180
+
+## 测试
+
+- 单元测试 691/691 通过
+- 新增 scripts/e2e.py：17 项端到端检查，对运行中的服务跑真实业务查询
+- Docker 容器实测 Up (healthy)，17/17 通过
+  （门店 TOP3 首名：西安店 2,757,218.75）
+
+## 配置
+
+config/rainuo_mcp.json：lockTimeoutMs 30000、commandTimeoutSeconds 180

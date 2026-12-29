@@ -62,6 +62,37 @@ public static class RainuoTools
         }
     }
 
+    [McpServerTool(Name = "search_schema", ReadOnly = true)]
+    [Description(
+        "用中文业务词搜索对应的表和字段。解决「AI 不知道业务词对应哪张表」的问题。" +
+        "支持：销售额 / 销量 / 订单数 / 退货 / 优惠券 / 商品 / 商品价格 / 门店 / 仓库 / " +
+        "营业员 / 客户 / 线上订单 / 极速达 / 线下销售 / 单据 / 明细 / 库存 / 配货 / 发货 / " +
+        "入库 / 采购 / 应付 / 字典。 " +
+        "返回每个命中概念的候选表、相关度、以及实测证据（source=verified 表示已实测确认）。 " +
+        "表不存在或为空的会明确告警。不确定表名时先用本工具，不要靠猜。")]
+    public static async Task<CallToolResult> SearchSchema(
+        SchemaSearchService service,
+        [Description("业务关键词，如「销售额」「门店」「退货」「应收账款」")] string keyword,
+        [Description("可选：只返回指定类别。销售 | 商品 | 门店 | 人员 | 客户 | 渠道 | 单据 | 库存 | 采购 | 财务 | 配置")] string? category = null,
+        [Description("最多返回几个概念，默认 3，上限 10。")] int limit = 3,
+        [Description("是否同时返回字段类型信息，默认 false。")] bool includeColumns = false,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await service.SearchAsync(keyword, category, limit, includeColumns, cancellationToken);
+            return JsonResult(result);
+        }
+        catch (SqlMcpException ex)
+        {
+            return ErrorResult(ex.ErrorCode, ex.Message, ex.Detail);
+        }
+        catch (Exception ex)
+        {
+            return ErrorResult("SEARCH_FAILED", ex.Message, null);
+        }
+    }
+
     [McpServerTool(Name = "get_business_rules", ReadOnly = true)]
     [Description(
         "查询雨诺库的业务统计口径。topic 可选：sales（销售额三个口径）、return（退货判定）、" +

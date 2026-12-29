@@ -107,15 +107,31 @@ public static class HttpPipeline
             });
         });
 
-        // 就绪探针：真正验证能否取到凭据（但不连库，避免拖慢探针）。
+        // 就绪探针：验证服务能否解析到凭据。必须与 /health 一样不鉴权——
+        // 探针由 Docker/K8s 发起，不可能携带 Bearer token。
         app.MapGet("/readyz", (ICredentialProvider provider) =>
         {
             try
             {
+                // jwt 模式：凭据随每个请求的 token 而来，服务本身已就绪，
+                // 无请求上下文时解析失败属正常，不应判为 not-ready。
+                if (httpOptions.Auth.IsJwt)
+                {
+                    return Results.Ok(new
+                    {
+                        status = "ready",
+                        mode = "jwt",
+                        note = "凭据由每个请求的 Bearer token 提供",
+                        issuer = httpOptions.Auth.Issuer
+                    });
+                }
+
+                // static / none 模式：账号来自服务端配置，可直接验证。
                 var tenant = provider.Resolve(null);
                 return Results.Ok(new
                 {
                     status = "ready",
+                    mode = httpOptions.Auth.IsStatic ? "static" : "none",
                     tenant = tenant.TenantId,
                     user = tenant.UserName,
                     databases = tenant.AllowedDatabases

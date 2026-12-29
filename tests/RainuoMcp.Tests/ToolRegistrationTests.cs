@@ -48,7 +48,7 @@ public sealed class ToolRegistrationTests
         using var provider = BuildProvider(prodOptions);
         var tools = provider.GetServices<McpServerTool>().ToArray();
 
-        Assert.Equal(53, tools.Length);
+        Assert.Equal(54, tools.Length);  // 47 上游 + 7 雨诺专属
         Assert.DoesNotContain(tools, t => t.ProtocolTool.Name == "deploy_tsql_script");
         Assert.All(tools, t => Assert.Equal(true, t.ProtocolTool.Annotations?.ReadOnlyHint));
     }
@@ -73,7 +73,7 @@ public sealed class ToolRegistrationTests
         using var provider = BuildProvider(testOptions);
         var tools = provider.GetServices<McpServerTool>().ToArray();
 
-        Assert.Equal(54, tools.Length);
+        Assert.Equal(55, tools.Length);
         var deployTool = Assert.Single(tools, t => t.ProtocolTool.Name == "deploy_tsql_script");
         Assert.Equal(false, deployTool.ProtocolTool.Annotations?.ReadOnlyHint);
     }

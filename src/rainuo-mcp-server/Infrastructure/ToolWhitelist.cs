@@ -25,6 +25,7 @@ public static class ToolWhitelist
         // ---- 第一梯队：日常必用 ----
         "inspect_sql",                // 语义 lint（本服务核心）
         "run_readonly_query",         // 执行查询
+        "search_schema",              // 业务词 → 表（中文入口）
         "describe_table",             // 表结构
         "find_objects",               // 按名找表
         "find_column",                // 反查字段

@@ -9,8 +9,8 @@
     "maxTextLength": 2000,
     "maxLobMb": 50,
     "maxLobChunkSize": 262144,
-    "lockTimeoutMs": 5000,
-    "commandTimeoutSeconds": 60,
+    "lockTimeoutMs": 30000,
+    "commandTimeoutSeconds": 180,
     "maxCommandTimeoutSeconds": 300,
     "connectTimeoutSeconds": 20
   },

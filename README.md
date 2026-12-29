@@ -50,10 +50,29 @@ cp .env.example .env
 # 编辑 .env：填 RAINUO_API_TOKEN / RAINUO_DB_* 等
 docker compose up -d
 
-curl http://127.0.0.1:8091/health
+curl http://127.0.0.1:8091/health    # {"status":"ok",...}
+curl http://127.0.0.1:8091/readyz    # {"status":"ready","mode":"static","user":"AI_read",...}
 ```
 
-镜像基于 `mcr.microsoft.com/dotnet/aspnet:10.0`，非 root 运行，约 250 MB。
+镜像基于 `mcr.microsoft.com/dotnet/aspnet:10.0`，**373 MB**，非 root（uid 1001）运行，
+内置 `curl` 仅用于 HEALTHCHECK。实测 `Up (healthy)`。
+
+> **国内网络注意**：Docker Hub 的 `dockerfile:1.7` 前端镜像拉不到，会给构建加上
+> `# syntax=docker/dockerfile:1.7` 那行。本项目已移除该指令，只用 BuildKit 内置语法，
+> 因此只需能访问 `mcr.microsoft.com` 即可构建。
+
+常用运维命令：
+
+```bash
+docker compose logs -f             # 看日志（Serilog 同时写文件与 stdout）
+docker compose restart             # 改 .env 后重启
+docker compose down                # 停止
+docker compose build --no-cache    # 强制重建
+docker inspect rainuo-mcp --format '{{json .State.Health}}'   # 看探针详情
+```
+
+改配置不用重建镜像：`config/rainuo_mcp.json` 是以只读卷挂载的，
+`docker compose restart` 即可生效。
 
 ### 本地开发
 
@@ -122,13 +141,14 @@ Vault/KMS：实现 `SecretResolver` 接口即可。
 
 ## 工具集
 
-47 → 25 个（`ToolWhitelist` 在 `tools/list` 与 `tools/call` 双层过滤）。
+58 → 26 个（`ToolWhitelist` 在 `tools/list` 与 `tools/call` 双层过滤）。
 
 **第一梯队（日常必用）**
 
 | 工具 | 作用 |
 |---|---|
-| `inspect_sql` | **语义 lint**：执行前拦截 6 类已实测陷阱 |
+| `search_schema` | **业务词 → 表**：说「销售额」「退货」直接定位到表/列 |
+| `inspect_sql` | **语义 lint**：执行前拦截 9 类已实测陷阱 |
 | `run_readonly_query` | 执行只读查询 |
 | `describe_table` | 表结构（字段/类型/PK/索引/注释） |
 | `find_objects` / `resolve_object` | 按名找表 |
@@ -180,6 +200,38 @@ JOIN ORGANIZATIONMATERIELINFO m ON m.MATERIELGUID = d.MaterielGuid
 | `UNSTABLE_PAGING` | warning | OFFSET 分页无 ORDER BY |
 | `SALES_CALIBER_UNSPECIFIED` | info | 未说明销售额口径 |
 | `SELECT_STAR` | info | 浪费上下文 |
+
+### search_schema 示例
+
+用户问「上个月销售额多少」，模型不知道该查哪张表：
+
+```jsonc
+// 请求
+{ "keyword": "销售额" }
+
+// 响应（节选）
+{
+  "keyword": "销售额",
+  "results": [{
+    "term": "销售额",
+    "source": "verified",
+    "evidence": "POS 销售必须用明细表 AmountTax。主表 Amount 对 71.7% 的 OMS 单恒为 0。",
+    "targets": [
+      { "table": "POSSellOutDetail", "column": "AmountTax", "weight": 100,
+        "exists": true, "rowCount": 26957236, "columnCount": 52 }
+    ]
+  }],
+  "suggestedTables": ["POSSellOutDetail", "ONLINE_ORDERDETAIL"]
+}
+```
+
+**设计取舍**：`db-semantic-mcp` 用 LLM + 向量搜索，需 LLM key、一次 API 往返、
+结果不稳定。雨诺是固定业务域，改用 26 条静态语义词典 + 真实元数据校验：
+
+- 零 LLM 依赖，毫秒级响应（实测 4~1100ms，首次含连接开销）
+- 结果可预测，带 `source` 标注（`verified` = 已实测 / `inferred` = 命名推断）
+- 表不存在或 `rowCount = 0` 时返回 `warning`，不给误导性的空结果
+- 每条映射都带 `evidence` 说明「为什么是这个表」，可审计
 
 ## 安全设计
 
