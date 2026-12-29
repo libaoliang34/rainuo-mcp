@@ -160,7 +160,12 @@ static void RegisterCoreServices(
     }
     else
     {
-        var fallback = StaticCredentialFallback.Resolve(options);
+        // 模式名只用于错误提示准确性：误报 "stdio" 会把排障引向错误方向。
+        var mode = useHttp
+            ? (httpOptions.Auth.IsStatic ? "static" : "none")
+            : "stdio";
+
+        var fallback = StaticCredentialFallback.Resolve(options, mode);
         services.AddSingleton<ICredentialProvider>(_ => fallback);
     }
 

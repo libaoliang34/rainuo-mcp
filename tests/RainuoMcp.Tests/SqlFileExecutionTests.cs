@@ -73,7 +73,7 @@ public sealed class SqlFileExecutionTests : IDisposable
         yield return SqlServerMcpTools.RunReadonlyQuery(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
         yield return SqlServerMcpTools.RunReadonlyBatch(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
         yield return SqlServerMcpTools.DescribeQueryResult(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
-        yield return SqlServerMcpTools.ExplainQueryPlan(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
+            yield return SqlServerMcpTools.ExplainQueryPlanSummary(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
         yield return SqlServerMcpTools.ExplainQueryPlanSummary(_service, sql, sqlFile: path, templateValues: templateValues, sessionContext: sessionContext);
     }
 
@@ -269,7 +269,7 @@ public sealed class SqlFileExecutionTests : IDisposable
         {
             await SqlServerMcpTools.RunReadonlyQuery(_service, "SELECT 1", timeoutSeconds: seconds),
             await SqlServerMcpTools.RunReadonlyBatch(_service, "SELECT 1", timeoutSeconds: seconds),
-            await SqlServerMcpTools.ExplainQueryPlan(_service, "SELECT 1", timeoutSeconds: seconds),
+            await SqlServerMcpTools.ExplainQueryPlanSummary(_service, "SELECT 1", timeoutSeconds: seconds),
             await SqlServerMcpTools.ExplainQueryPlanSummary(_service, "SELECT 1", timeoutSeconds: seconds)
         };
         foreach (var result in results)

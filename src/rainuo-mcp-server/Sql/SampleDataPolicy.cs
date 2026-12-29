@@ -72,7 +72,7 @@ public sealed partial class SampleDataPolicy
         return response;
     }
 
-    private static object Response(string table, List<Dictionary<string, object?>> rows, bool truncated) => new
+    private object Response(string table, List<Dictionary<string, object?>> rows, bool truncated) => new
     {
         rows,
         _meta = new
@@ -80,7 +80,7 @@ public sealed partial class SampleDataPolicy
             table,
             returned = rows.Count,
             truncated,
-            redactedPatterns = SampleDataPolicyOptions.ResolvedRedactPatterns
+            redactedPatterns = _options.RedactColumns
         }
     };
 
@@ -95,7 +95,7 @@ public sealed partial class SampleDataPolicy
                 continue;
             }
 
-            filtered[column] = Matches(column, SampleDataPolicyOptions.ResolvedRedactPatterns)
+            filtered[column] = Matches(column, _options.RedactColumns)
                 ? "[REDACTED]"
                 : value;
         }
@@ -178,8 +178,6 @@ public sealed class SampleDataPolicyOptions
     public string[] RedactColumns { get; set; } =
         [.. SampleDataPolicy.DefaultRedactPatterns];
 
-    public static string[] ResolvedRedactPatterns { get; set; } = [.. SampleDataPolicy.DefaultRedactPatterns];
-
     public void Normalize()
     {
         DefaultLimit = Math.Clamp(DefaultLimit, 1, 200);
@@ -190,7 +188,5 @@ public sealed class SampleDataPolicyOptions
         {
             RedactColumns = [.. SampleDataPolicy.DefaultRedactPatterns];
         }
-
-        ResolvedRedactPatterns = RedactColumns;
     }
 }
