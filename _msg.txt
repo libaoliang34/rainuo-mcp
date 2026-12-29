@@ -1,0 +1,7 @@
+fix(docker): HEALTHCHECK 改为验证 HTTP 200，而非仅检查 dotnet 可执行
+
+原写法 `CMD ["dotnet", "--info"]` 只打印运行时信息，即使服务已崩溃
+也会返回 0，探针形同虚设。
+
+改为向 /health 发真实 HTTP 请求并校验状态码 200，无需额外安装 curl
+（用 /bin/sh 的 /dev/tcp 完成）。

@@ -39,8 +39,9 @@ USER rainuo
 
 EXPOSE 8080
 
-# 探针与服务同镜像，不额外装 curl
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD ["dotnet", "--info"]
+# 探针必须在进程级验证 HTTP 服务真的能响应，而不是只看进程还在。
+# 用 bash 的 /dev/tcp 做端口连通性 + 轻量 HTTP 请求，避免额外装 curl。
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["/bin/sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -c 12 <&3 | grep -q 'HTTP/1.1 200'"]
 
 ENTRYPOINT ["dotnet", "rainuo_mcp.dll"]
