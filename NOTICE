@@ -1,0 +1,24 @@
+rainuo-mcp
+Copyright (c) 2026 libaoliang34
+
+Derived from the following MIT-licensed projects:
+
+1. sqlserver-mcp
+   https://github.com/EdmondLu/sqlserver-mcp
+   Copyright (c) EdmondLu
+   Base architecture, ScriptDom-based read-only guard, metadata service, tool set.
+
+2. sqlserver-mcp-server
+   https://github.com/GuerthCastro/sqlserver-mcp-server
+   Copyright (c) GuerthCastro
+   HTTP transport + Bearer authentication pattern, paging ORDER BY validation,
+   /health endpoint design.
+
+3. db-semantic-mcp
+   https://github.com/chncaesar/db-semantic-mcp
+   Copyright (c) chncaesar
+   sample_data column-level redaction policy (allow/deny/redact glob), byte-budget
+   response trimming.
+
+All three are licensed under the MIT License. The full text of the MIT License
+applies to this work as well; see LICENSE.

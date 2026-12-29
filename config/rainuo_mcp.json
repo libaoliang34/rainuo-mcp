@@ -1,0 +1,41 @@
+{
+  "server": "47.120.45.111,1433",
+  "database": "MYT",
+  "allowedDatabases": ["MYT", "MYTTEST"],
+  "limits": {
+    "defaultLimit": 50,
+    "maxRows": 500,
+    "maxResultMb": 5,
+    "maxTextLength": 2000,
+    "maxLobMb": 50,
+    "maxLobChunkSize": 262144,
+    "lockTimeoutMs": 5000,
+    "commandTimeoutSeconds": 60,
+    "maxCommandTimeoutSeconds": 300,
+    "connectTimeoutSeconds": 20
+  },
+  "security": {
+    "allowDmvQueries": true,
+    "allowServerLevelDmv": false,
+    "allowCrossDatabase": false,
+    "allowSystemDatabases": false
+  },
+  "sampleData": {
+    "defaultLimit": 5,
+    "maxRows": 20,
+    "maxBytes": 50000
+  },
+  "connection": {
+    "encrypt": true,
+    "trustServerCertificate": true,
+    "applicationIntent": "ReadOnly"
+  },
+  "response": {
+    "format": "content_json"
+  },
+  "deployment": {
+    "allowModuleDeployment": false,
+    "allowAdditiveTableDdl": false,
+    "writableDatabases": []
+  }
+}

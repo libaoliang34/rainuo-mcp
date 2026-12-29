@@ -1,0 +1,58 @@
+services:
+  rainuo-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: rainuo-mcp:1.0.0
+    container_name: rainuo-mcp
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8091:8080"
+    environment:
+      # ---- 传输与监听 ----
+      RAINUO_TRANSPORT: http
+      RAINUO_URL: http://0.0.0.0:8080
+      # ---- 鉴权：生产改 jwt，static 仅用于内网测试 ----
+      RAINUO_AUTH_MODE: ${RAINUO_AUTH_MODE:-static}
+      RAINUO_API_TOKEN: ${RAINUO_API_TOKEN}
+      # ---- 数据库账号（static 模式必需；jwt 模式由 token claim 提供） ----
+      RAINUO_DB_SERVER: ${RAINUO_DB_SERVER}
+      RAINUO_DB_USER: ${RAINUO_DB_USER}
+      RAINUO_DB_PASSWORD: ${RAINUO_DB_PASSWORD}
+      RAINUO_DB_ALLOWED_DATABASES: ${RAINUO_DB_ALLOWED_DATABASES:-MYT}
+      # ---- JWT 模式（可选） ----
+      RAINUO_JWT_ISSUER: ${RAINUO_JWT_ISSUER:-}
+      RAINUO_JWT_AUDIENCE: ${RAINUO_JWT_AUDIENCE:-}
+      RAINUO_JWT_JWKS_URI: ${RAINUO_JWT_JWKS_URI:-}
+      # ---- CORS（可选） ----
+      RAINUO_CORS_ORIGINS: ${RAINUO_CORS_ORIGINS:-}
+    volumes:
+      # 配置文件只读挂载，改配置重启容器即可，无需重建镜像
+      - ./config/rainuo_mcp.json:/etc/rainuo/rainuo_mcp.json:ro
+      - rainuo-logs:/app/logs
+    command:
+      - --transport
+      - http
+      - --auth
+      - ${RAINUO_AUTH_MODE:-static}
+      - --config
+      - /etc/rainuo/rainuo_mcp.json
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "2.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  rainuo-logs:
